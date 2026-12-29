@@ -85,7 +85,9 @@ For a browser-based live demo, run:
 uvicorn main:app --reload --app-dir web --host 0.0.0.0 --port 8000
 ```
 
-Then open `http://localhost:8000` and click **Turn on camera**. The browser captures webcam frames and streams them over WebSocket (`/ws/emotion`); the server runs face detection + emotion inference and returns the predicted emotion, full probability distribution, and face bounding box for each frame.
+Then open `http://localhost:8000` and click **Turn on camera**. The browser captures webcam frames and streams them over WebSocket (`/ws/emotion`); the server runs face detection + emotion inference and returns the predicted emotion, full probability distribution, and face bounding box for each frame. A visitor without a camera can send one photo instead.
+
+The server takes 20 visitors at once, 12 frames a second each, for ten minutes, and refuses pictures over 1920 x 1080. Tests: `pytest tests` (server) and `node --test tests` (page).
 
 Endpoints:
 - `GET /` — demo page
