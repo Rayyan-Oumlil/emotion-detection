@@ -111,7 +111,9 @@ async function start() {
     return;
   }
 
-  const wsUrl = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/emotion`;
+  // Run locally, the page and the model share a host. Hosted, the model is on its own server.
+  const local = ["localhost", "127.0.0.1"].includes(location.hostname);
+  const wsUrl = local ? `ws://${location.host}/ws/emotion` : "wss://emotion-api.144-217-26-191.sslip.io/ws/emotion";
   ws = new WebSocket(wsUrl);
   ws.binaryType = "arraybuffer";
 

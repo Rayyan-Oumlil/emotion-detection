@@ -1,0 +1,10 @@
+# The demo's model server. The page is on Vercel and connects to it through the server's proxy.
+name: emotion-detection
+services:
+  api:
+    build: { context: .., dockerfile: deploy/Dockerfile }
+    restart: unless-stopped
+    mem_limit: 900m
+    cpus: 2
+    networks: { edge: { aliases: [demo-emotion] } }
+networks: { edge: { external: true } }
