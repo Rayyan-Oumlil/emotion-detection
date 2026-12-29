@@ -14,6 +14,7 @@ export const MESSAGES = {
   down: { heading: "We lost the server", text: "Your camera is now off. The computer that reads faces stopped answering. Try again in a minute.", button: "Try again" },
   full: { heading: "The demo is full", text: "Too many people are using it right now. Try again in a minute.", button: "Try again" },
   timeup: { heading: "Time for a break", text: "The demo stops after ten minutes, and your camera is now off.", button: "Start again" },
+  reading: { heading: "Reading your photo", text: "Sending it to the server that reads faces.", button: null },
   photo: { heading: "Use a photo", text: "Pick a picture with one clear face. It is sent to my server to be read, and not saved.", button: "Choose a photo" },
   badphoto: { heading: "That file did not open", text: "Pick a picture, such as a JPEG or PNG.", button: "Choose a photo" },
   failed: { heading: "The camera did not start", text: "Your browser would not open it. Try again, or try another browser.", button: "Try again", photo: true },

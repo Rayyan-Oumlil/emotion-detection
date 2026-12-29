@@ -117,7 +117,7 @@ function sendFrame(run) {
 }
 
 function connect(run) {
-  show("connecting");
+  show(run.photo ? "reading" : "connecting");
   run.ws = new WebSocket(socketUrl(location.hostname, location.host));
   expectReply(run);
   run.ws.onopen = () => {
