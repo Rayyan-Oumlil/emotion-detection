@@ -19,29 +19,6 @@ EMOTIONS: tuple[str, ...] = (
     "angry", "disgust", "fear", "happy", "neutral", "sad", "surprise",
 )
 
-# Per-class logit bias applied before softmax to counter training-set imbalance
-# (disgust had ~1.9k samples, happy ~35k → model under-predicts disgust/fear).
-# Values are in logit space. Defaults are calibrated to log(N_max / N_class):
-#   disgust:  ln(35775/1880) ~= 2.9  (using 1.5 = noticeable but not dominant)
-#   fear:     ln(35775/4097) ~= 2.2  (using 1.2)
-# Override at runtime via env, e.g. EMOTION_BIAS_DISGUST=2.0
-_DEFAULT_BIAS: dict[str, float] = {
-    "angry": 0.0,
-    "disgust": 1.5,
-    "fear": 1.2,
-    "happy": 0.0,
-    "neutral": 0.0,
-    "sad": 0.0,
-    "surprise": 0.0,
-}
-
-
-def _load_bias() -> dict[str, float]:
-    return {
-        e: float(os.environ.get(f"EMOTION_BIAS_{e.upper()}", _DEFAULT_BIAS[e]))
-        for e in EMOTIONS
-    }
-
 
 class Prediction(TypedDict):
     emotion: str
@@ -67,15 +44,16 @@ class EmotionPredictor:
         if self.face_cascade.empty():
             raise RuntimeError(f"Failed to load Haar cascade at {cascade_path}")
 
-        bias = _load_bias()
-        self.bias_tensor = torch.tensor(
-            [bias[e] for e in EMOTIONS], dtype=torch.float32, device=self.device
-        )
-
     def _preprocess(self, gray_face: np.ndarray) -> torch.Tensor:
         face = cv2.resize(gray_face, (48, 48))
         tensor = torch.from_numpy(face / 255.0).float().unsqueeze(0).unsqueeze(0)
         return ((tensor - 0.5) / 0.5).to(self.device)
+
+    def classify(self, gray_face: np.ndarray) -> dict[str, float]:
+        """Probability of each emotion for one cropped grey face."""
+        with torch.no_grad():
+            probs = F.softmax(self.model(self._preprocess(gray_face)), dim=1).cpu().numpy()[0]
+        return {e: float(p) for e, p in zip(EMOTIONS, probs)}
 
     def predict(self, bgr_frame: np.ndarray) -> Prediction:
         gray = cv2.cvtColor(bgr_frame, cv2.COLOR_BGR2GRAY)
@@ -88,13 +66,7 @@ class EmotionPredictor:
             return {"emotion": "neutral", "probabilities": uniform, "face_box": None}
 
         x, y, w, h = max(faces, key=lambda f: f[2] * f[3])
-        tensor = self._preprocess(gray[y:y + h, x:x + w])
-
-        with torch.no_grad():
-            logits = self.model(tensor) + self.bias_tensor
-            probs = F.softmax(logits, dim=1).cpu().numpy()[0]
-
-        prob_map = {e: float(p) for e, p in zip(EMOTIONS, probs)}
+        prob_map = self.classify(gray[y:y + h, x:x + w])
         return {
             "emotion": max(prob_map, key=prob_map.get),
             "probabilities": prob_map,

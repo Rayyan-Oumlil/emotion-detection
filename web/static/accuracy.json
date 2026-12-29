@@ -1,0 +1,55 @@
+{
+ "shown": 7178,
+ "right": 67,
+ "emotions": [
+  {
+   "emotion": "happy",
+   "shown": 1774,
+   "right": 85,
+   "mistake": "neutral",
+   "mistakeRate": 5
+  },
+  {
+   "emotion": "surprise",
+   "shown": 831,
+   "right": 83,
+   "mistake": "fear",
+   "mistakeRate": 6
+  },
+  {
+   "emotion": "neutral",
+   "shown": 1233,
+   "right": 68,
+   "mistake": "sad",
+   "mistakeRate": 13
+  },
+  {
+   "emotion": "disgust",
+   "shown": 111,
+   "right": 65,
+   "mistake": "angry",
+   "mistakeRate": 20
+  },
+  {
+   "emotion": "angry",
+   "shown": 958,
+   "right": 61,
+   "mistake": "sad",
+   "mistakeRate": 12
+  },
+  {
+   "emotion": "sad",
+   "shown": 1247,
+   "right": 53,
+   "mistake": "neutral",
+   "mistakeRate": 19
+  },
+  {
+   "emotion": "fear",
+   "shown": 1024,
+   "right": 46,
+   "mistake": "sad",
+   "mistakeRate": 18
+  }
+ ]
+}
