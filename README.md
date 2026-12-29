@@ -2,6 +2,8 @@
 
 ![Live demo](demo.gif)
 
+*A recorded run of the model; a drawn face stands in for the webcam picture.*
+
 Real-time facial emotion detection system using deep learning and computer vision. Includes preprocessing, augmentation, model training, and live webcam inference via tkinter GUI and a FastAPI + WebSocket web demo.
 
 ## About
