@@ -61,6 +61,15 @@ figcaption { margin-top: 8px; font-size: 13px; color: var(--soft); }
 .bar-row .name { text-transform: capitalize; }
 .bar { display: block; height: 12px; background: #fff; }
 .bar > span { display: block; height: 100%; width: 0; background: var(--blue); transition: width .18s ease; }
+.inline { padding: 0; border: 0; background: none; color: var(--blue); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.accuracy-row { display: grid; grid-template-columns: 76px 1fr 44px; gap: 2px 10px; align-items: center; margin-top: 10px; font-size: 15px; }
+.accuracy-row .bar { background: var(--wash); }
+.accuracy-row small { grid-column: 2 / -1; font-size: 13px; color: var(--soft); }
+.target { display: flex; align-items: center; gap: 16px; }
+.target svg { width: 84px; flex: none; }
+.rounds { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.rounds li { width: 22px; height: 22px; border: var(--line); border-radius: 50%; font-size: 13px; font-weight: 700; line-height: 19px; text-align: center; }
+.rounds .won { background: var(--blue); border-color: var(--blue); color: #fff; }
 .pct { text-align: right; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 760px) {
@@ -74,6 +83,7 @@ figcaption { margin-top: 8px; font-size: 13px; color: var(--soft); }
   .stage .card { padding: 16px; gap: 4px; }
   .stage .says { font-size: 22px; line-height: 1; }
   .emotion { font-size: 38px; }
+  .target svg { width: 60px; }
   .bar-row { margin-top: 5px; }
   .message { padding: 24px; min-height: 320px; }
 }

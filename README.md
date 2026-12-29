@@ -21,7 +21,8 @@ This project implements a CNN-based emotion detection system that can classify f
 
 ## Features
 
-- CNN model for emotion classification
+- CNN model for emotion classification: 67% right on the 7,178 pictures of the FER2013 test set, from 85% (happy) down to 46% (fear); measured by `evaluate.py`
+- Challenge mode: act out the seven emotions and see how many the model recognises
 - Real-time webcam emotion detection
 - Data preprocessing and augmentation
 - Model training with metrics visualization

@@ -48,7 +48,7 @@
   </div>
   <section class="w ruled">
     <h2>The seven it knows</h2>
-    <p class="muted">Tap one.</p>
+    <p class="muted">Tap one, or <button type="button" class="inline" data-challenge>act out all seven</button> and see how many it gets.</p>
     <div class="sheet">
       <button type="button" data-face="happy" aria-label="Show the happy example"><svg viewBox="0 0 200 200" style="transform:rotate(-4deg)" aria-hidden="true"><use href="#face-happy"/></svg><span class="hand">happy</span></button>
       <button type="button" data-face="surprise" aria-label="Show the surprise example"><svg viewBox="0 0 200 200" style="transform:rotate(3deg)" aria-hidden="true"><use href="#face-surprise"/></svg><span class="hand">surprise</span></button>
@@ -62,9 +62,11 @@
   <section class="w ruled notes">
     <div>
       <h2 class="big">Where it struggles</h2>
-      <p>My training set had about 35,000 happy faces and under 2,000 disgusted ones. Left alone, the model said &ldquo;disgust&rdquo; far too rarely.</p>
-      <p>So the server nudges disgust and fear up before picking an answer. It is a patch, not a cure.</p>
-      <p class="hand score">about 74% right on validation</p>
+      <p>I showed it <span id="accShown">7,178</span> faces it had never seen, from the official FER2013 test set.</p>
+      <p class="hand score">it got <span id="accRight">67</span>% right</p>
+      <p>The chart says 74%. That was too kind: altered copies of the same faces were on both sides of the split.</p>
+      <p>I also used to nudge &ldquo;fear&rdquo; and &ldquo;disgust&rdquo; up. This test showed it made the answers worse, so I removed it.</p>
+      <div id="accuracy"></div>
     </div>
     <figure>
       <img src="/static/training.png" alt="Loss and accuracy over 30 training epochs; validation accuracy rises to about 74 percent">
@@ -87,6 +89,13 @@
       <div class="hand says">it says</div>
       <div id="emotion" class="emotion">&hellip;</div>
       <div id="bars"></div>
+    </div>
+    <div id="challenge" class="card" hidden>
+      <div class="hand says" id="chSays">show me</div>
+      <div class="target"><svg viewBox="0 0 200 200" aria-hidden="true"><use id="chFace" href="#face-happy"/></svg><span id="chTarget" class="emotion"></span></div>
+      <div class="bar" aria-hidden="true"><span id="chTime"></span></div>
+      <p>It sees: <strong id="chSeen">&hellip;</strong></p>
+      <ol id="chRounds" class="rounds" aria-hidden="true"></ol>
     </div>
     <div id="noface" class="card" hidden><h2>No face found</h2><p id="nofaceText"></p></div>
   </div>

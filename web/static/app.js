@@ -1,4 +1,5 @@
 import { MESSAGES, cameraErrorView, coverBox, resultView, sendSize, serverErrorView, socketUrl } from "./states.js";
+import { answer, newChallenge, scoreMessage, shuffled, target, timeLeft } from "./challenge.js";
 
 const EMOTIONS = ["angry", "disgust", "fear", "happy", "neutral", "sad", "surprise"];
 const TARGET_FPS = 8;
@@ -15,6 +16,8 @@ const senderCtx = sender.getContext("2d");
 
 // Everything belonging to one camera run. Replaced, never patched in place, when a run ends.
 let session = null;
+// How often the model is right, from the test pictures (evaluate.py). Null until loaded.
+let accuracy = null;
 
 $("bars").append(...EMOTIONS.map((name) => {
   const row = document.createElement("div");
@@ -23,17 +26,17 @@ $("bars").append(...EMOTIONS.map((name) => {
   return row;
 }));
 
-/** @param {string} view "live", "noface" or a key of MESSAGES */
-function show(view) {
-  const message = MESSAGES[view];
-  const onStage = view === "live" || view === "noface";
+/** @param {string} view "live", "challenge", "noface", a key of MESSAGES, or any name given with its own message */
+function show(view, message = MESSAGES[view]) {
+  const onStage = ["live", "challenge", "noface"].includes(view);
   $("stage").hidden = !onStage;
   $("result").hidden = view !== "live";
+  $("challenge").hidden = view !== "challenge";
   $("noface").hidden = view !== "noface";
   $("message").hidden = !message;
   $("stopBtn").hidden = !(video.srcObject && (onStage || view === "connecting"));
   $("anotherBtn").hidden = !(onStage && session?.photo);
-  if (view !== "live") ctx.clearRect(0, 0, overlay.width, overlay.height);
+  if (view !== "live" && view !== "challenge") ctx.clearRect(0, 0, overlay.width, overlay.height);
   if (view === "noface") announce("No face found");
   $("nofaceText").textContent = session?.photo
     ? "Try a picture where the face is larger and looks at the camera."
@@ -62,8 +65,34 @@ function drawBox(box) {
   ctx.strokeRect(...coverBox(box, [sender.width, sender.height], [width, height]));
 }
 
-function render(payload) {
+function renderChallenge(run, result) {
+  const now = performance.now();
+  const before = run.challenge.results.length;
+  run.challenge = answer(run.challenge, result.view === "live" ? result.label.toLowerCase() : null, now);
+  const { results, order, startsAt } = run.challenge;
+  const wanted = target(run.challenge);
+  if (wanted === null) { end("score", scoreMessage(run.challenge, accuracy)); return; }
+  const resting = results.length > 0 && now < startsAt;
+  $("chSays").textContent = resting ? (results.at(-1) ? "got it! now show me" : "missed it. now show me") : "show me";
+  $("chTarget").textContent = wanted;
+  $("chFace").setAttribute("href", `#face-${wanted}`);
+  $("chTime").style.width = `${100 * timeLeft(run.challenge, now)}%`;
+  $("chSeen").textContent = result.view === "live" ? result.label.toLowerCase() : "no face, move closer";
+  $("chRounds").replaceChildren(...order.map((_, i) => {
+    const mark = document.createElement("li");
+    mark.className = results[i] ? "won" : "";
+    mark.textContent = i >= results.length ? "" : results[i] ? "✓" : "×";
+    return mark;
+  }));
+  show("challenge");
+  if (before !== results.length || !$("said").textContent) announce(`${$("chSays").textContent} ${wanted}`);
+  if (result.view === "live") drawBox(result.box);
+  else ctx.clearRect(0, 0, overlay.width, overlay.height);
+}
+
+function render(run, payload) {
   const result = resultView(payload);
+  if (run.challenge) { renderChallenge(run, result); return; }
   show(result.view);
   if (result.view !== "live") return;
   $("emotion").textContent = result.label;
@@ -91,12 +120,12 @@ function release(run) {
   video.srcObject = null;
 }
 
-function end(view) {
+function end(view, message) {
   if (!session) return;
   const run = session;
   session = null;
   release(run);
-  show(view);
+  show(view, message);
 }
 
 function expectReply(run) {
@@ -131,13 +160,13 @@ function connect(run) {
     run.inFlight = false;
     const payload = JSON.parse(event.data);
     if (payload.error) { console.error("server:", payload.error); end(serverErrorView(payload.error)); return; }
-    render(payload);
+    render(run, payload);
     if (run.photo) { run.ws.onclose = null; run.ws.close(); }  // one picture, one answer
   };
   run.ws.onclose = () => session === run && end("down");
 }
 
-const newRun = (photo) => ({ photo, stream: null, ws: null, sendTimer: null, watchdog: null, inFlight: false });
+const newRun = (photo, challenge = null) => ({ photo, challenge, stream: null, ws: null, sendTimer: null, watchdog: null, inFlight: false });
 
 function frame(source) {
   still.hidden = source !== still;
@@ -146,7 +175,7 @@ function frame(source) {
 
 async function start() {
   if (session) return;
-  const run = newRun(false);
+  const run = newRun(false, location.hash === "#challenge" ? newChallenge(shuffled(EMOTIONS)) : null);
   session = run;
   frame(video);
   document.querySelector(".cam").style.aspectRatio = "";
@@ -192,11 +221,11 @@ const choosePhoto = () => { $("photoFile").value = ""; $("photoFile").click(); }
 // Each screen is its own history entry, so the browser's Back button leaves it and frees the camera.
 function route() {
   const { hash } = location;
-  $("landing").hidden = hash === "#demo" || hash === "#photo";
+  $("landing").hidden = ["#demo", "#photo", "#challenge"].includes(hash);
   $("demo").hidden = !$("landing").hidden;
   window.scrollTo(0, 0);
   end("stopped");
-  if (hash === "#demo") start();
+  if (hash === "#demo" || hash === "#challenge") start();
   if (hash === "#photo") show("photo");
 }
 
@@ -212,6 +241,9 @@ async function copyLink() {
 
 document.querySelectorAll("[data-turn-on]").forEach((button) => {
   button.addEventListener("click", () => { location.hash = "demo"; });
+});
+document.querySelectorAll("[data-challenge]").forEach((button) => {
+  button.addEventListener("click", () => { location.hash = "challenge"; });
 });
 document.querySelectorAll("[data-face]").forEach((button) => {
   button.addEventListener("click", () => {
@@ -232,5 +264,26 @@ $("messageBtn").addEventListener("click", () => {
 });
 $("stopBtn").addEventListener("click", () => end("stopped"));
 window.addEventListener("hashchange", route);
+
+async function showAccuracy() {
+  try {
+    const response = await fetch("/static/accuracy.json");
+    if (!response.ok) throw new Error(`accuracy.json answered ${response.status}`);
+    accuracy = await response.json();
+  } catch (error) {
+    console.error("accuracy:", error);
+    $("accuracy").textContent = "The figures for each emotion could not be loaded.";
+    return;
+  }
+  $("accShown").textContent = accuracy.shown.toLocaleString("en-US");
+  $("accRight").textContent = accuracy.right;
+  $("accuracy").replaceChildren(...accuracy.emotions.map(({ emotion, right, mistake, mistakeRate }) => {
+    const row = document.createElement("div");
+    row.className = "accuracy-row";
+    row.innerHTML = `<span>${emotion}</span><span class="bar"><span style="width:${right}%"></span></span><span class="pct">${right}%</span><small>${mistakeRate}% taken for ${mistake}</small>`;
+    return row;
+  }));
+}
+showAccuracy();
 window.addEventListener("pagehide", () => end("stopped"));
 route();
