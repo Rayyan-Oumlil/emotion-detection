@@ -4,6 +4,8 @@
 
 *A recorded run of the model; a drawn face stands in for the webcam picture.*
 
+**Try it:** https://emotion.rayyanoumlil.com
+
 Real-time facial emotion detection system using deep learning and computer vision. Includes preprocessing, augmentation, model training, and live webcam inference via tkinter GUI and a FastAPI + WebSocket web demo.
 
 ## About
@@ -54,8 +56,8 @@ EmotionDetectionSystem/
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/Rayyan-Oumlil/EmotionDetectionSystem.git
-cd EmotionDetectionSystem
+git clone https://github.com/Rayyan-Oumlil/emotion-detection.git
+cd emotion-detection
 ```
 
 2. Install dependencies:
@@ -83,7 +85,7 @@ For a browser-based live demo, run:
 uvicorn main:app --reload --app-dir web --host 0.0.0.0 --port 8000
 ```
 
-Then open `http://localhost:8000` and click **Start**. The browser captures webcam frames and streams them over WebSocket (`/ws/emotion`); the server runs face detection + emotion inference and returns the predicted emotion, full probability distribution, and face bounding box for each frame.
+Then open `http://localhost:8000` and click **Turn on camera**. The browser captures webcam frames and streams them over WebSocket (`/ws/emotion`); the server runs face detection + emotion inference and returns the predicted emotion, full probability distribution, and face bounding box for each frame.
 
 Endpoints:
 - `GET /` — demo page

@@ -1,48 +1,104 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<title>Emotion Detection — Live Demo</title>
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="stylesheet" href="/static/style.css" />
+<meta charset="utf-8">
+<title>Guess my face: guess my emotion</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A live demo: a neural network reads your expression from your camera. Frames are not saved.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Guess my face: guess my emotion">
+<meta property="og:description" content="A live demo: a neural network reads your expression from your camera. Frames are not saved.">
+<meta property="og:url" content="https://emotion.rayyanoumlil.com">
+<meta property="og:image" content="https://emotion.rayyanoumlil.com/static/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&family=Caveat:wght@600&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+<script type="module" src="/static/app.js"></script>
 </head>
 <body>
-<header>
-  <h1>Emotion Detection</h1>
-  <p class="sub">Real-time CNN inference over WebSocket · 7 classes · FER2013</p>
-</header>
+<svg class="sprite" aria-hidden="true">
+  <filter id="rough" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <symbol id="face-happy" viewBox="0 0 200 200"><g filter="url(#rough)" fill="none" stroke="#1B1B1B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="100" cy="100" r="92"/><path d="M52 64 Q69 52 86 64"/><path d="M114 64 Q131 52 148 64"/><path d="M56 120 Q100 182 144 120 Z" fill="#14110F"/><g fill="#1B1B1B" stroke="none"><circle cx="70" cy="90" r="10"/><circle cx="130" cy="90" r="10"/></g></g></symbol>
+  <symbol id="face-surprise" viewBox="0 0 200 200"><g filter="url(#rough)" fill="none" stroke="#1B1B1B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="100" cy="100" r="92"/><path d="M52 52 Q69 36 86 52"/><path d="M114 52 Q131 36 148 52"/><path d="M100 118 C130 118 130 164 100 164 C70 164 70 118 100 118 Z" fill="#14110F"/><g fill="#1B1B1B" stroke="none"><circle cx="70" cy="90" r="10"/><circle cx="130" cy="90" r="10"/></g></g></symbol>
+  <symbol id="face-neutral" viewBox="0 0 200 200"><g filter="url(#rough)" fill="none" stroke="#1B1B1B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="100" cy="100" r="92"/><path d="M52 66 L86 66"/><path d="M114 66 L148 66"/><path d="M68 140 L132 140"/><g fill="#1B1B1B" stroke="none"><circle cx="70" cy="90" r="10"/><circle cx="130" cy="90" r="10"/></g></g></symbol>
+  <symbol id="face-sad" viewBox="0 0 200 200"><g filter="url(#rough)" fill="none" stroke="#1B1B1B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="100" cy="100" r="92"/><path d="M52 74 L84 58"/><path d="M148 74 L116 58"/><path d="M64 150 Q100 114 136 150"/><g fill="#1B1B1B" stroke="none"><circle cx="70" cy="90" r="10"/><circle cx="130" cy="90" r="10"/></g></g></symbol>
+  <symbol id="face-angry" viewBox="0 0 200 200"><g filter="url(#rough)" fill="none" stroke="#1B1B1B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="100" cy="100" r="92"/><path d="M50 60 L88 80"/><path d="M150 60 L112 80"/><path d="M64 148 Q100 118 136 148"/><g fill="#1B1B1B" stroke="none"><circle cx="70" cy="90" r="10"/><circle cx="130" cy="90" r="10"/></g></g></symbol>
+  <symbol id="face-fear" viewBox="0 0 200 200"><g filter="url(#rough)" fill="none" stroke="#1B1B1B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="100" cy="100" r="92"/><path d="M52 66 L84 50"/><path d="M148 66 L116 50"/><path d="M68 142 Q100 116 132 142 Q100 154 68 142 Z" fill="#14110F"/><g fill="#1B1B1B" stroke="none"><circle cx="70" cy="90" r="10"/><circle cx="130" cy="90" r="10"/></g></g></symbol>
+  <symbol id="face-disgust" viewBox="0 0 200 200"><g filter="url(#rough)" fill="none" stroke="#1B1B1B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="100" cy="100" r="92"/><path d="M52 72 L86 78"/><path d="M148 56 L114 74"/><path d="M64 142 Q82 122 100 138 T136 130"/><g fill="#1B1B1B" stroke="none"><circle cx="70" cy="90" r="10"/><circle cx="130" cy="90" r="10"/></g></g></symbol>
+</svg>
 
-<main>
-  <section class="video-card">
-    <div class="video-wrap">
-      <video id="video" autoplay playsinline muted></video>
-      <canvas id="overlay"></canvas>
+<main id="landing">
+  <div class="w bar-top"><strong>Guess my face</strong><a href="https://github.com/Rayyan-Oumlil/emotion-detection">code on GitHub</a></div>
+  <div class="w hero">
+    <div class="intro">
+      <h1>I trained a small network to guess emotions from faces.</h1>
+      <p class="lead">Make a face and it guesses your emotion. Try it on yours. It gets some of them wrong.</p>
+      <button type="button" class="primary" data-turn-on>Turn on camera</button>
+      <p class="fine">Your camera frames go to my server to be read. Nothing is saved.</p>
     </div>
-    <div class="controls">
-      <button id="startBtn">Start</button>
-      <button id="stopBtn" disabled>Stop</button>
-      <span id="status" class="status">idle</span>
+    <div>
+      <div class="drawing">
+        <svg viewBox="0 0 200 200" role="img" aria-label="Drawn face showing an example expression"><use id="heroFace" href="#face-happy"/></svg>
+        <div class="hand says">it says: <span id="heroSays">happy</span></div>
+      </div>
+      <div class="hand caption">a drawing standing in for you</div>
+    </div>
+  </div>
+  <section class="w ruled">
+    <h2>The seven it knows</h2>
+    <p class="muted">Tap one.</p>
+    <div class="sheet">
+      <button type="button" data-face="happy" aria-label="Show the happy example"><svg viewBox="0 0 200 200" style="transform:rotate(-4deg)" aria-hidden="true"><use href="#face-happy"/></svg><span class="hand">happy</span></button>
+      <button type="button" data-face="surprise" aria-label="Show the surprise example"><svg viewBox="0 0 200 200" style="transform:rotate(3deg)" aria-hidden="true"><use href="#face-surprise"/></svg><span class="hand">surprise</span></button>
+      <button type="button" data-face="neutral" aria-label="Show the neutral example"><svg viewBox="0 0 200 200" style="transform:rotate(-1deg)" aria-hidden="true"><use href="#face-neutral"/></svg><span class="hand">neutral</span></button>
+      <button type="button" data-face="sad" aria-label="Show the sad example"><svg viewBox="0 0 200 200" style="transform:rotate(5deg)" aria-hidden="true"><use href="#face-sad"/></svg><span class="hand">sad</span></button>
+      <button type="button" data-face="angry" aria-label="Show the angry example"><svg viewBox="0 0 200 200" style="transform:rotate(-3deg)" aria-hidden="true"><use href="#face-angry"/></svg><span class="hand">angry</span></button>
+      <button type="button" data-face="fear" aria-label="Show the fear example"><svg viewBox="0 0 200 200" style="transform:rotate(2deg)" aria-hidden="true"><use href="#face-fear"/></svg><span class="hand">fear</span></button>
+      <button type="button" data-face="disgust" aria-label="Show the disgust example"><svg viewBox="0 0 200 200" style="transform:rotate(-5deg)" aria-hidden="true"><use href="#face-disgust"/></svg><span class="hand">disgust</span></button>
     </div>
   </section>
-
-  <section class="panel">
-    <div class="emotion-now">
-      <div class="label">Detected emotion</div>
-      <div id="emotion" class="emotion-text">—</div>
+  <section class="w ruled notes">
+    <div>
+      <h2 class="big">Where it struggles</h2>
+      <p>My training set had about 35,000 happy faces and under 2,000 disgusted ones. Left alone, the model said &ldquo;disgust&rdquo; far too rarely.</p>
+      <p>So the server nudges disgust and fear up before picking an answer. It is a patch, not a cure.</p>
+      <p class="hand score">about 74% right on validation</p>
     </div>
-    <div class="probs">
-      <div class="label">Probabilities</div>
-      <div id="bars"></div>
-    </div>
+    <figure>
+      <img src="/static/training.png" alt="Loss and accuracy over 30 training epochs; validation accuracy rises to about 74 percent">
+      <figcaption>The real training run, 30 epochs.</figcaption>
+    </figure>
+  </section>
+  <section class="w ruled">
+    <h2>How it works</h2>
+    <p class="how">Your browser sends about eight frames a second. The server finds your face, shrinks it to a 48 by 48 grey square, and a CNN trained on FER2013 scores the seven emotions.</p>
+    <button type="button" class="primary" data-turn-on>Turn on camera</button>
   </section>
 </main>
 
-<footer>
-  <span>Camera frames are sent to the server to be analysed, and are not saved.</span>
-  <span id="fps">0 fps</span>
-  <a href="https://github.com/Rayyan-Oumlil/EmotionDetectionSystem" target="_blank" rel="noreferrer">source</a>
-</footer>
-
-<script src="/static/app.js"></script>
+<main id="demo" class="w" hidden>
+  <div class="bar-top"><a href="#">&larr; Guess my face</a><button type="button" id="stopBtn" class="outline" hidden>Stop camera</button></div>
+  <div id="said" class="sr" role="status" aria-live="polite"></div>
+  <div id="stage" class="stage" hidden>
+    <div class="cam"><video id="video" playsinline muted></video><canvas id="overlay"></canvas></div>
+    <div id="result" class="card">
+      <div class="hand says">it says</div>
+      <div id="emotion" class="emotion">&hellip;</div>
+      <div id="bars"></div>
+    </div>
+    <div id="noface" class="card" hidden><h2>No face found</h2><p>Move closer, face the screen, or add some light.</p></div>
+  </div>
+  <div role="status" aria-live="polite">
+    <div id="message" class="card message" hidden>
+      <h2 id="messageHeading"></h2>
+      <p id="messageText"></p>
+      <button type="button" id="messageBtn" class="primary"></button>
+    </div>
+  </div>
+  <p class="fine">Camera frames are sent to the server to be analysed. They are not saved.</p>
+</main>
+<noscript><p class="w">This demo needs JavaScript to use your camera.</p></noscript>
 </body>
 </html>
