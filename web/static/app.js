@@ -1,4 +1,4 @@
-import { MESSAGES, cameraErrorView, coverBox, socketUrl, resultView } from "./states.js";
+import { MESSAGES, cameraErrorView, coverBox, resultView, sendSize, serverErrorView, socketUrl } from "./states.js";
 
 const EMOTIONS = ["angry", "disgust", "fear", "happy", "neutral", "sad", "surprise"];
 const TARGET_FPS = 8;
@@ -7,6 +7,7 @@ const BOX_COLOUR = "#1D3FBB";
 
 const $ = (id) => document.getElementById(id);
 const video = $("video");
+const still = $("still");
 const overlay = $("overlay");
 const ctx = overlay.getContext("2d");
 const sender = document.createElement("canvas");
@@ -30,9 +31,13 @@ function show(view) {
   $("result").hidden = view !== "live";
   $("noface").hidden = view !== "noface";
   $("message").hidden = !message;
-  $("stopBtn").hidden = !(onStage || view === "connecting");
+  $("stopBtn").hidden = !(video.srcObject && (onStage || view === "connecting"));
+  $("anotherBtn").hidden = !(onStage && session?.photo);
   if (view !== "live") ctx.clearRect(0, 0, overlay.width, overlay.height);
   if (view === "noface") announce("No face found");
+  $("nofaceText").textContent = session?.photo
+    ? "Try a picture where the face is larger and looks at the camera."
+    : "Move closer, face the screen, or add some light.";
   if (!message) return;
   announce("");
   $("messageHeading").textContent = message.heading;
@@ -40,6 +45,7 @@ function show(view) {
   $("messageBtn").textContent = message.button ?? "Please wait…";
   $("messageBtn").disabled = !message.button;
   $("messageBtn").dataset.view = view;
+  $("photoLink").hidden = !message.photo;
 }
 
 // Screen readers hear a change of emotion, not eight updates a second.
@@ -48,12 +54,12 @@ function announce(text) {
 }
 
 function drawBox(box) {
-  const { width, height } = video.getBoundingClientRect();
+  const { width, height } = overlay.getBoundingClientRect();
   overlay.width = width;
   overlay.height = height;
   ctx.strokeStyle = BOX_COLOUR;
   ctx.lineWidth = 4;
-  ctx.strokeRect(...coverBox(box, [video.videoWidth, video.videoHeight], [width, height]));
+  ctx.strokeRect(...coverBox(box, [sender.width, sender.height], [width, height]));
 }
 
 function render(payload) {
@@ -70,6 +76,12 @@ function render(payload) {
 }
 
 const stopTracks = (stream) => stream?.getTracks().forEach((track) => track.stop());
+
+// Fits the picture into the canvas that is sent. The box in the reply is in the same pixels.
+function fitSender(source, width, height) {
+  [sender.width, sender.height] = sendSize(width, height);
+  senderCtx.drawImage(source, 0, 0, sender.width, sender.height);
+}
 
 function release(run) {
   clearInterval(run.sendTimer);
@@ -94,11 +106,9 @@ function expectReply(run) {
 
 // One frame in flight at a time, so a slow server never builds up a queue of stale frames.
 function sendFrame(run) {
-  if (run.inFlight || run.ws.readyState !== WebSocket.OPEN || !video.videoWidth) return;
+  if (run.inFlight || run.ws.readyState !== WebSocket.OPEN || !(run.photo || video.videoWidth)) return;
   run.inFlight = true;
-  sender.width = video.videoWidth;
-  sender.height = video.videoHeight;
-  senderCtx.drawImage(video, 0, 0);
+  if (!run.photo) fitSender(video, video.videoWidth, video.videoHeight);
   sender.toBlob((blob) => {
     if (session !== run || !blob) { run.inFlight = false; return; }
     run.ws.send(blob);
@@ -112,23 +122,34 @@ function connect(run) {
   expectReply(run);
   run.ws.onopen = () => {
     clearTimeout(run.watchdog);
-    run.sendTimer = setInterval(() => sendFrame(run), 1000 / TARGET_FPS);
+    if (run.photo) sendFrame(run);
+    else run.sendTimer = setInterval(() => sendFrame(run), 1000 / TARGET_FPS);
   };
   run.ws.onmessage = (event) => {
     if (session !== run) return;
     clearTimeout(run.watchdog);
     run.inFlight = false;
     const payload = JSON.parse(event.data);
-    if (payload.error) { console.error("server:", payload.error); end("down"); return; }
+    if (payload.error) { console.error("server:", payload.error); end(serverErrorView(payload.error)); return; }
     render(payload);
+    if (run.photo) { run.ws.onclose = null; run.ws.close(); }  // one picture, one answer
   };
   run.ws.onclose = () => session === run && end("down");
 }
 
+const newRun = (photo) => ({ photo, stream: null, ws: null, sendTimer: null, watchdog: null, inFlight: false });
+
+function frame(source) {
+  still.hidden = source !== still;
+  video.hidden = source !== video;
+}
+
 async function start() {
   if (session) return;
-  const run = { stream: null, ws: null, sendTimer: null, watchdog: null, inFlight: false };
+  const run = newRun(false);
   session = run;
+  frame(video);
+  document.querySelector(".cam").style.aspectRatio = "";
   show("waiting");
   try {
     if (!navigator.mediaDevices) throw new DOMException("no camera API", "NotSupportedError");
@@ -145,14 +166,38 @@ async function start() {
   if (session === run) connect(run);
 }
 
-// The demo is its own history entry, so the browser's Back button leaves it and frees the camera.
+// The same stage, with one picture in place of the camera.
+async function readPhoto(file) {
+  end("photo");
+  const run = newRun(true);
+  session = run;
+  URL.revokeObjectURL(still.src);
+  still.src = URL.createObjectURL(file);
+  try {
+    await still.decode();
+  } catch (error) {
+    console.error("photo:", error);
+    if (session === run) end("badphoto");
+    return;
+  }
+  if (session !== run) return;
+  fitSender(still, still.naturalWidth, still.naturalHeight);
+  frame(still);
+  document.querySelector(".cam").style.aspectRatio = `${sender.width} / ${sender.height}`;
+  connect(run);
+}
+
+const choosePhoto = () => { $("photoFile").value = ""; $("photoFile").click(); };
+
+// Each screen is its own history entry, so the browser's Back button leaves it and frees the camera.
 function route() {
-  const demo = location.hash === "#demo";
-  $("landing").hidden = demo;
-  $("demo").hidden = !demo;
+  const { hash } = location;
+  $("landing").hidden = hash === "#demo" || hash === "#photo";
+  $("demo").hidden = !$("landing").hidden;
   window.scrollTo(0, 0);
-  if (demo) start();
-  else end("stopped");
+  end("stopped");
+  if (hash === "#demo") start();
+  if (hash === "#photo") show("photo");
 }
 
 async function copyLink() {
@@ -175,8 +220,14 @@ document.querySelectorAll("[data-face]").forEach((button) => {
     $("heroSays").textContent = name;
   });
 });
+document.querySelectorAll("[data-photo]").forEach((button) => {
+  button.addEventListener("click", () => { location.hash = "photo"; choosePhoto(); });
+});
+$("photoFile").addEventListener("change", () => { const [file] = $("photoFile").files; if (file) readPhoto(file); });
+$("anotherBtn").addEventListener("click", choosePhoto);
 $("messageBtn").addEventListener("click", () => {
   if ($("messageBtn").dataset.view === "inapp") copyLink();
+  else if (location.hash === "#photo") choosePhoto();
   else start();
 });
 $("stopBtn").addEventListener("click", () => end("stopped"));

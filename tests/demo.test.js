@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MESSAGES, cameraErrorView, coverBox, socketUrl, resultView } from "../web/static/states.js";
+import { MESSAGES, cameraErrorView, coverBox, resultView, sendSize, serverErrorView, socketUrl } from "../web/static/states.js";
 
 const CHROME = "Mozilla/5.0 (Windows NT 10.0) Chrome/140 Safari/537.36";
 const LINKEDIN = "Mozilla/5.0 (iPhone) Mobile/15E148 [LinkedInApp]";
@@ -17,7 +17,7 @@ test("a failure inside an in-app browser says to open a real browser", () => {
 });
 
 test("every error screen has a heading, a text and a button", () => {
-  for (const key of ["refused", "nocam", "busy", "inapp", "down", "failed", "stopped"]) {
+  for (const key of ["refused", "nocam", "busy", "inapp", "down", "failed", "stopped", "full", "timeup", "photo", "badphoto"]) {
     assert.ok(MESSAGES[key].heading && MESSAGES[key].text && MESSAGES[key].button, key);
   }
 });
@@ -42,4 +42,17 @@ test("a result carries the label and rounded percentages", () => {
   assert.equal(out.view, "live");
   assert.equal(out.label, "Happy");
   assert.deepEqual(out.percents, { happy: 82, sad: 18 });
+});
+
+test("each reason the server gives has a screen", () => {
+  for (const reason of ["full", "timeup", "idle", "unreadable", "anything else"]) {
+    assert.ok(MESSAGES[serverErrorView(reason)], reason);
+  }
+  assert.equal(serverErrorView("full"), "full");
+});
+
+test("large pictures are sent smaller, small ones as they are", () => {
+  assert.deepEqual(sendSize(4032, 3024), [640, 480]);
+  assert.deepEqual(sendSize(720, 1280), [360, 640]);
+  assert.deepEqual(sendSize(320, 240), [320, 240]);
 });

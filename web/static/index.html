@@ -35,8 +35,8 @@
     <div class="intro">
       <h1>I trained a small network to guess emotions from faces.</h1>
       <p class="lead">Make a face and it guesses your emotion. Try it on yours. It gets some of them wrong.</p>
-      <button type="button" class="primary" data-turn-on>Turn on camera</button>
-      <p class="fine">Your camera frames go to my server to be read. Nothing is saved.</p>
+      <div class="ways"><button type="button" class="primary" data-turn-on>Turn on camera</button><button type="button" class="textual" data-photo>or use a photo</button></div>
+      <p class="fine">Your camera frames or your photo go to my server to be read. Nothing is saved.</p>
     </div>
     <div>
       <div class="drawing">
@@ -79,25 +79,26 @@
 </main>
 
 <main id="demo" class="w" hidden>
-  <div class="bar-top"><a href="#">&larr; Guess my face</a><button type="button" id="stopBtn" class="outline" hidden>Stop camera</button></div>
+  <div class="bar-top"><a href="#">&larr; Guess my face</a><button type="button" id="stopBtn" class="outline" hidden>Stop camera</button><button type="button" id="anotherBtn" class="outline" hidden>Another photo</button></div>
   <div id="said" class="sr" role="status" aria-live="polite"></div>
   <div id="stage" class="stage" hidden>
-    <div class="cam"><video id="video" playsinline muted></video><canvas id="overlay"></canvas></div>
+    <div class="cam"><video id="video" playsinline muted></video><img id="still" alt="The photo you chose" hidden><canvas id="overlay"></canvas></div>
     <div id="result" class="card">
       <div class="hand says">it says</div>
       <div id="emotion" class="emotion">&hellip;</div>
       <div id="bars"></div>
     </div>
-    <div id="noface" class="card" hidden><h2>No face found</h2><p>Move closer, face the screen, or add some light.</p></div>
+    <div id="noface" class="card" hidden><h2>No face found</h2><p id="nofaceText"></p></div>
   </div>
   <div role="status" aria-live="polite">
     <div id="message" class="card message" hidden>
       <h2 id="messageHeading"></h2>
       <p id="messageText"></p>
-      <button type="button" id="messageBtn" class="primary"></button>
+      <div class="ways"><button type="button" id="messageBtn" class="primary"></button><button type="button" id="photoLink" class="textual" data-photo hidden>Use a photo instead</button></div>
     </div>
   </div>
-  <p class="fine">Camera frames are sent to the server to be analysed. They are not saved.</p>
+  <input type="file" id="photoFile" accept="image/*" hidden aria-label="Choose a photo">
+  <p class="fine">Pictures are sent to my server to be read. They are not saved.</p>
 </main>
 <noscript><p class="w">This demo needs JavaScript to use your camera.</p></noscript>
 </body>
